@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CatalogHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    :root {
+      --bg: #0D0D0D;
+      --bg-card: #181818;
+      --fg: #F5F5F0;
+      --fg-muted: #888;
+      --border: #2A2A2A;
+      --accent: #E8FF5A;
+      --accent-fg: #0D0D0D;
+    }
+    .light {
+      --bg: #F5F5F0;
+      --bg-card: #FFFFFF;
+      --fg: #0D0D0D;
+      --fg-muted: #5A5A5A;
+      --border: #E0E0DA;
+      --accent: #E8FF5A;
+      --accent-fg: #0D0D0D;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: 'Outfit', system-ui, sans-serif;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::selection { background: var(--accent); color: var(--accent-fg); }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .anim-fade-up { animation: fadeUp 0.5s ease forwards; }
+    .anim-fade-in { animation: fadeIn 0.4s ease forwards; }
+    .anim-slide-down { animation: slideDown 0.4s ease forwards; }
+    .anim-scale-in { animation: scaleIn 0.35s ease forwards; }
+
+    /* Layout */
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .grid-detail {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: start;
+    }
+    .specs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .grid-detail { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .specs-grid { grid-template-columns: 1fr; }
+      .container { padding: 0 16px; }
+    }
+
+    /* Components */
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      transition: all 0.3s ease;
+    }
+    .navbar.scrolled {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+    .navbar-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .logo-mark {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: var(--accent); color: var(--accent-fg);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;
+    }
+    .logo-text { font-family: 'Instrument Serif', serif; font-size: 20px; color: var(--fg); }
+    .nav-controls { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border);
+      background: var(--bg-card); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s ease; color: var(--fg-muted);
+    }
+    .icon-btn:hover { transform: scale(1.05); color: var(--fg); }
+    .search-bar {
+      display: flex; align-items: center; gap: 8px;
+      border-radius: 100px; border: 1px solid var(--border);
+      background: var(--bg-card); padding: 6px 12px;
+      animation: fadeIn 0.2s ease;
+    }
+    .search-bar input {
+      background: transparent; border: none; outline: none;
+      color: var(--fg); font-size: 14px; font-family: 'Outfit', sans-serif;
+      width: 180px;
+    }
+    .search-bar input::placeholder { color: var(--fg-muted); }
+
+    .tag {
+      background: var(--border); color: var(--fg-muted);
+      font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; padding: 4px 10px; border-radius: 100px;
+      font-family: 'JetBrains Mono', monospace; display: inline-block;
+    }
+
+    .pill-btn {
+      padding: 7px 16px; border-radius: 100px; border: 1px solid var(--border);
+      background: var(--bg-card); color: var(--fg-muted);
+      font-size: 14px; font-family: 'Outfit', sans-serif; font-weight: 500;
+      cursor: pointer; transition: all 0.2s ease;
+    }
+    .pill-btn:hover { color: var(--fg); border-color: var(--fg-muted); }
+    .pill-btn.active {
+      background: var(--accent); color: var(--accent-fg);
+      border-color: var(--accent); font-weight: 600;
+    }
+    .sort-select {
+      padding: 7px 12px; border-radius: 100px; border: 1px solid var(--border);
+      background: var(--bg-card); color: var(--fg);
+      font-size: 14px; font-family: 'Outfit', sans-serif;
+      outline: none; cursor: pointer;
+    }
+
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 16px; overflow: hidden; text-decoration: none;
+      display: block; transition: all 0.25s ease; cursor: pointer;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 20px 50px rgba(0,0,0,0.2); }
+    .card-img {
+      height: 200px; background: var(--border); position: relative; overflow: hidden;
+    }
+    .card-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+    .card:hover .card-img img { transform: scale(1.05); }
+    .card-badge { position: absolute; top: 12px; left: 12px; }
+    .card-arrow {
+      position: absolute; top: 12px; right: 12px;
+      width: 30px; height: 30px; border-radius: 50%;
+      background: var(--accent); color: var(--accent-fg);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transform: translateX(4px); transition: all 0.2s ease;
+    }
+    .card:hover .card-arrow { opacity: 1; transform: translateX(0); }
+    .card-body { padding: 16px; }
+    .card-name {
+      font-family: 'Instrument Serif', serif; font-size: 18px; color: var(--fg);
+      margin-bottom: 6px; line-height: 1.3;
+    }
+    .card-prop {
+      display: flex; gap: 8px; align-items: center; margin-top: 8px;
+    }
+    .card-prop-label { font-size: 12px; font-family: 'JetBrains Mono', monospace; color: var(--fg-muted); }
+    .card-prop-val { font-size: 12px; font-weight: 600; color: var(--fg); }
+    .card-dots { display: flex; gap: 4px; margin-top: 12px; }
+    .card-dot { height: 3px; flex: 1; border-radius: 99px; background: var(--border); }
+    .card-dot.active { background: var(--accent); }
+
+    .hero { padding: 128px 0 64px; }
+    .hero-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .hero-title {
+      font-family: 'Instrument Serif', serif; font-size: clamp(40px, 7vw, 80px);
+      line-height: 1.1; margin-bottom: 20px; color: var(--fg);
+    }
+    .hero-accent {
+      font-style: italic; color: var(--accent);
+      -webkit-text-stroke: 1px var(--fg);
+    }
+    .hero-desc { font-size: 16px; color: var(--fg-muted); max-width: 520px; line-height: 1.6; }
+
+    .controls { margin-bottom: 40px; }
+    .controls-inner {
+      display: flex; flex-wrap: wrap; gap: 16px;
+      align-items: center; justify-content: space-between;
+    }
+    .cat-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sort-wrapper { display: flex; align-items: center; gap: 8px; color: var(--fg-muted); font-size: 14px; }
+
+    .section { margin-bottom: 64px; }
+    .section-header {
+      display: flex; align-items: center; gap: 16px; margin-bottom: 24px;
+    }
+    .section-title { font-family: 'Instrument Serif', serif; font-size: 28px; color: var(--fg); white-space: nowrap; }
+    .section-line { flex: 1; height: 1px; background: var(--border); }
+    .section-count { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--fg-muted); }
+
+    /* Detail page */
+    .detail-wrap { padding: 96px 0 80px; }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: var(--fg-muted); font-size: 14px; cursor: pointer;
+      background: none; border: none; margin-bottom: 32px;
+      font-family: 'Outfit', sans-serif; transition: color 0.2s;
+    }
+    .back-btn:hover { color: var(--fg); }
+    .detail-img-wrap {
+      border-radius: 20px; overflow: hidden; position: relative;
+      border: 1px solid var(--border); aspect-ratio: 4/3; background: var(--border);
+    }
+    .detail-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .detail-cat-badge {
+      position: absolute; bottom: -16px; left: 24px;
+      display: flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: 100px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+    .detail-cat-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .detail-cat-text { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--fg); }
+    .detail-title {
+      font-family: 'Instrument Serif', serif; font-size: clamp(32px, 5vw, 56px);
+      color: var(--fg); line-height: 1.1; margin-bottom: 32px; margin-top: 12px;
+    }
+    .specs-label {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px;
+      text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--fg-muted); margin-bottom: 16px;
+    }
+    .spec-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px;
+    }
+    .spec-label { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--fg-muted); margin-bottom: 4px; }
+    .spec-value { font-size: 16px; font-weight: 600; color: var(--fg); }
+    .spec-accent-line { width: 24px; height: 2px; border-radius: 99px; background: var(--accent); margin-top: 8px; }
+    .stat-box {
+      display: inline-flex; align-items: center; gap: 12px;
+      padding: 14px 20px; border-radius: 14px; margin-top: 24px;
+      background: var(--bg-card); border: 1px solid var(--border);
+    }
+    .stat-num { font-family: 'Instrument Serif', serif; font-size: 36px; color: var(--accent); }
+    .stat-label { font-size: 14px; color: var(--fg-muted); }
+
+    .related-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden; text-decoration: none;
+      display: block; cursor: pointer; transition: all 0.25s ease;
+    }
+    .related-card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0,0,0,0.15); }
+    .related-img { height: 160px; background: var(--border); overflow: hidden; }
+    .related-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+    .related-card:hover .related-img img { transform: scale(1.05); }
+    .related-body { padding: 14px; }
+    .related-name { font-family: 'Instrument Serif', serif; font-size: 16px; color: var(--fg); margin-bottom: 4px; }
+    .related-prop { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--fg-muted); }
+
+    /* Scroll to top */
+    .scroll-top {
+      position: fixed; bottom: 24px; right: 24px; z-index: 50;
+      width: 40px; height: 40px; border-radius: 50%;
+      background: var(--accent); color: var(--accent-fg);
+      border: none; cursor: pointer; font-size: 18px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 20px rgba(232,255,90,0.4);
+      transition: all 0.2s ease; animation: scaleIn 0.2s ease;
+    }
+    .scroll-top:hover { transform: scale(1.1); }
+
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 0; margin-top: 80px;
+    }
+    .footer-inner {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+    }
+    .footer-logo { display: flex; align-items: center; gap: 10px; }
+    .footer-meta { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--fg-muted); }
+
+    .empty-state { text-align: center; padding: 120px 16px; animation: fadeIn 0.4s ease; }
+    .empty-title { font-family: 'Instrument Serif', serif; font-size: 48px; color: var(--fg); margin-bottom: 12px; }
+    .empty-desc { color: var(--fg-muted); font-size: 16px; }
+
+    /* Stagger delays */
+    .stagger-1 { animation-delay: 0.05s; opacity: 0; animation-fill-mode: forwards; }
+    .stagger-2 { animation-delay: 0.1s; opacity: 0; animation-fill-mode: forwards; }
+    .stagger-3 { animation-delay: 0.15s; opacity: 0; animation-fill-mode: forwards; }
+    .stagger-4 { animation-delay: 0.2s; opacity: 0; animation-fill-mode: forwards; }
+
+    .img-fallback {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--border);
+    }
+    .img-fallback span { font-family: 'JetBrains Mono', monospace; font-size: 48px; opacity: 0.15; color: var(--fg); }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useMemo, useCallback } = React;
+
+// ── Data ─────────────────────────────────────────────────────────────────────
+const PRODUCTS = [{"itemname":"Kia Sonet","category":"Cars","image":"https://stimg.cardekho.com/images/car-images/930x620/Kia/Sonet/9783/1705386619542/222_Pewter-Olive_33382d.jpg","itemprops":[{"label":"Color","value":"Pewter Olive"},{"label":"Engine","value":"1.2L Kappa"},{"label":"RPM","value":"6000"},{"label":"Capacity","value":"5 Seater"}]},{"itemname":"iPhone 16 Pro","category":"Phones","image":"https://images.unsplash.com/photo-1726732970014-f2df88c87dd3?q=80&w=1032&auto=format&fit=crop","itemprops":[{"label":"Lens Type","value":"Tetraprism Telephoto"},{"label":"Screen Size","value":"6.3-inch"},{"label":"Battery","value":"3577 mAh"}]},{"itemname":"Tesla Model 3","category":"Cars","image":"https://digitalassets.tesla.com/tesla-contents/image/upload/f_auto,q_auto/Model-3-Main-Hero-Desktop-LHD.jpg","itemprops":[{"label":"Range","value":"341 miles"},{"label":"0-60 mph","value":"5.8s"},{"label":"Top Speed","value":"125 mph"}]},{"itemname":"MacBook Pro M3","category":"Computers","image":"https://images.unsplash.com/photo-1724859234679-964acf07b126?q=80&w=870&auto=format&fit=crop","itemprops":[{"label":"Processor","value":"Apple M3 Max"},{"label":"RAM","value":"36GB"},{"label":"Display","value":"Liquid Retina XDR"}]},{"itemname":"Ducati Panigale V4","category":"Bikes","image":"https://images.ctfassets.net/x7j9qwvpvr5s/43adRuY33iuCayAyMy3wTw/5545b174f876fc95ffcfff3d643c4d23/Ducati-MY25-Panigale-V4-overview-carousel-hero-link-1600x650-01.jpg","itemprops":[{"label":"Type","value":"Superbike"},{"label":"Displacement","value":"1,103 cc"},{"label":"Max Power","value":"214 hp"}]},{"itemname":"Samsung S24 Ultra","category":"Phones","image":"https://images.samsung.com/in/smartphones/galaxy-s24-ultra/images/galaxy-s24-ultra-highlights-color-carousel-exclusive.jpg","itemprops":[{"label":"Zoom","value":"100x Space Zoom"},{"label":"Stylus","value":"S-Pen Included"}]},{"itemname":"Royal Enfield Himalayan","category":"Bikes","image":"https://www.royalenfield.com/content/dam/royal-enfield/motorcycles/himalayan-450/gma/gma-himalayan.webp","itemprops":[{"label":"Engine","value":"Sherpa 450"},{"label":"Weight","value":"196 kg"}]},{"itemname":"Dell XPS 15","category":"Computers","image":"https://i.dell.com/is/image/DellContent/content/dam/ss2/product-images/dell-client-products/notebooks/xps-notebooks/xps-15-9530/media-gallery/touch-black/notebook-xps-15-9530-t-black-gallery-4.psd?fmt=png-alpha&pscan=auto&scl=1&hei=402&wid=677&qlt=100,1&resMode=sharp2&size=677,402&chrss=full","itemprops":[{"label":"GPU","value":"RTX 4050"},{"label":"Chassis","value":"CNC Aluminum"}]},{"itemname":"Hyundai Tucson","category":"Cars","image":"https://stimg.cardekho.com/images/carexteriorimages/630x420/Hyundai/Tucson/10133/1762431617294/front-left-side-47.jpg","itemprops":[{"label":"AWD","value":"Yes"}]},{"itemname":"Google Pixel 9","category":"Phones","image":"https://images.unsplash.com/photo-1727132528094-117c9dceb047?q=80&w=1031&auto=format&fit=crop","itemprops":[{"label":"Chip","value":"Tensor G4"}]},{"itemname":"Kawasaki Ninja H2","category":"Bikes","image":"https://cdn.bikedekho.com/processedimages/kawasaki/kawasaki-ninja-h2/source/kawasaki-ninja-h261a5ba444bbd9.jpg","itemprops":[{"label":"Supercharged","value":"Yes"}]},{"itemname":"ASUS ROG Zephyrus","category":"Computers","image":"https://www.amd.com/content/dam/amd/en/images/products/laptops/2201103-amd-advantage-laptop-rog-zephyrus-g14-video-thumbnail.png","itemprops":[{"label":"Screen","value":"OLED"}]},{"itemname":"Honda Civic","category":"Cars","image":"https://images10.gaadi.com/usedcar_image/5247609/original/processed_50a4a83c-3124-4bde-982c-ab0888306cfb.jpg?imwidth=930","itemprops":[{"label":"Hybrid","value":"Available"}]},{"itemname":"OnePlus 12","category":"Phones","image":"https://imgs.search.brave.com/J2oKrlKjJ-nIFwv-DvHWsskgA1vun-Qe21pKTBrUYcg/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93d3cu","itemprops":[{"label":"Charge","value":"100W"}]},{"itemname":"BMW S1000RR","category":"Bikes","image":"https://imgs.search.brave.com/MLnRAqJ4g5uJP1oieyiD9Nu6z06sKCBnl25db6XnvJc/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9pbWdr","itemprops":[{"label":"HP","value":"205"}]},{"itemname":"Toyota Fortuner","category":"Cars","image":"https://static3.toyotabharat.com/images/showroom/fortuner/fortuner-mmc/new-fortuner.webp","itemprops":[{"label":"Engine","value":"2.8L Diesel"}]},{"itemname":"Nothing Phone 2","category":"Phones","image":"https://imgs.search.brave.com/_8xKzsucYHNzZXVnfxBpTD0IGRrKeCgQ9dJ0t4c4IXA/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9mZG4u","itemprops":[{"label":"Glyph","value":"Version 2.0"}]},{"itemname":"Harley Fat Boy","category":"Bikes","image":"https://images.unsplash.com/photo-1646904473811-a6a4b3a0a508?q=80&w=774&auto=format&fit=crop","itemprops":[{"label":"Engine","value":"Milwaukee-Eight 114"}]},{"itemname":"Lenovo Legion 5","category":"Computers","image":"https://cdn.mos.cms.futurecdn.net/iATyhDP3bd5cX9Jn5TsTiM-1920-80.jpg.webp","itemprops":[{"label":"GPU","value":"RTX 4060"}]},{"itemname":"Volkswagen Virtus","category":"Cars","image":"https://cdn-s3.autocarindia.com/volkswagen/Virtus/500_8133.jpg?w=640&q=75","itemprops":[{"label":"TSI","value":"1.5L"}]},{"itemname":"Triumph Rocket 3","category":"Bikes","image":"https://images.unsplash.com/photo-1740750047356-47f64339d196?q=80&w=387&auto=format&fit=crop","itemprops":[{"label":"CC","value":"2458cc"}]},{"itemname":"Surface Pro 9","category":"Computers","image":"https://images.unsplash.com/photo-1682939634606-363829072b91?q=80&w=464&auto=format&fit=crop","itemprops":[{"label":"CPU","value":"Intel i7"}]},{"itemname":"Ford Mustang","category":"Cars","image":"https://images.unsplash.com/photo-1591293836027-e05b48473b67?q=80&w=870&auto=format&fit=crop","itemprops":[{"label":"Engine","value":"5.0L Coyote V8"}]},{"itemname":"Yamaha R1","category":"Bikes","image":"https://images.unsplash.com/photo-1626840362735-afb64615318d?q=80&w=387&auto=format&fit=crop","itemprops":[{"label":"Tech","value":"Crossplane"}]},{"itemname":"HP Spectre x360","category":"Computers","image":"https://images.unsplash.com/photo-1599299009482-3b5326fc52e4?q=80&w=870&auto=format&fit=crop","itemprops":[{"label":"Nits","value":"400"}]},{"itemname":"Audi e-tron GT","category":"Cars","image":"https://images.unsplash.com/photo-1615222874898-37089fcf47ee?q=80&w=465&auto=format&fit=crop","itemprops":[{"label":"0-100","value":"3.3s"}]},{"itemname":"Suzuki Hayabusa","category":"Bikes","image":"https://images.unsplash.com/photo-1719161107534-6dc58147c3a4?q=80&w=774&auto=format&fit=crop","itemprops":[{"label":"Top Speed","value":"299 km/h"}]},{"itemname":"Porsche 911 GT3","category":"Cars","image":"https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?q=80&w=870&auto=format&fit=crop","itemprops":[{"label":"Weight","value":"1435 kg"}]},{"itemname":"Alienware m18","category":"Computers","image":"https://i.dell.com/is/image/DellContent/content/dam/ss2/product-images/dell-client-products/notebooks/alienware-notebooks/alienware-m18-mlk/media-gallery/hd/laptop-alienware-m18-r2-hd-perkey-intel-bk-gallery-2.psd?fmt=png-alpha&pscan=auto&scl=1&hei=402&wid=522&qlt=100,1&resMode=sharp2&size=522,402&chrss=full","itemprops":[{"label":"Display","value":"18-inch QHD+"}]},{"itemname":"Jeep Wrangler","category":"Cars","image":"https://images.unsplash.com/photo-1640021042546-2a1b900f324b?q=80&w=464&auto=format&fit=crop","itemprops":[{"label":"Offroad","value":"Rock-Trac 4WD"}]},{"itemname":"KTM Duke 390","category":"Bikes","image":"https://images.unsplash.com/photo-1591378603223-e15b45a81640?q=80&w=870&auto=format&fit=crop","itemprops":[{"label":"Weight","value":"165kg"}]},{"itemname":"Motorola Edge 50 Pro","category":"Phones","image":"https://amateurphotographer.com/wp-content/uploads/sites/7/2024/05/Motorola-Edge-50-Pro-closeup-of-cameras-e1741256801259.jpg?w=900","itemprops":[{"label":"Display","value":"144Hz pOLED"}]},{"itemname":"ASUS ROG Phone 8","category":"Phones","image":"https://www.cnet.com/a/img/resize/d3abe24000cb0a0039f997b46ab22e3945781eed/hub/2024/01/14/c12c1958-45aa-40ea-9bbb-8ed19f4fa6fe/p1000268.jpg?auto=webp&width=1200","itemprops":[{"label":"Audio","value":"3.5mm Jack Included"}]},{"itemname":"HP Omen 16","category":"Computers","image":"https://images.unsplash.com/photo-1613750147830-c770850838b0?q=80&w=435&auto=format&fit=crop","itemprops":[{"label":"Cooling","value":"Tempest Cooling"}]},{"itemname":"Land Rover Defender","category":"Cars","image":"https://images.unsplash.com/photo-1722786102904-c6bf6bec8fc3?q=80&w=870&auto=format&fit=crop","itemprops":[{"label":"Ground Clearance","value":"291mm"}]},{"itemname":"Lamborghini Revuelto","category":"Cars","image":"https://images.unsplash.com/photo-1511919884226-fd3cad34687c?q=80&w=870&auto=format&fit=crop","itemprops":[{"label":"Hybrid","value":"V12 PHEV"}]}];
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function slugify(name) {
+  return name.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-');
+}
+function findBySlug(slug) {
+  return PRODUCTS.find(p => slugify(p.itemname) === slug) || null;
+}
+const ALL_CATEGORIES = [...new Set(PRODUCTS.map(p => p.category))];
+
+// ── ImgWithFallback ───────────────────────────────────────────────────────────
+function ImgWithFallback({ src, alt, className, style }) {
+  const [error, setError] = useState(false);
+  if (error) return (
+    <div className="img-fallback" style={style}>
+      <span>?</span>
+    </div>
+  );
+  return <img src={src} alt={alt} className={className} style={style} onError={() => setError(true)} />;
+}
+
+// ── Navbar ────────────────────────────────────────────────────────────────────
+function Navbar({ theme, onToggleTheme, searchQuery, onSearch, isHome }) {
+  const [scrolled, setScrolled] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    const fn = () => setScrolled(window.scrollY > 20);
+    window.addEventListener('scroll', fn);
+    return () => window.removeEventListener('scroll', fn);
+  }, []);
+
+  return (
+    <nav className={`navbar${scrolled ? ' scrolled' : ''}`}>
+      <div className="container">
+        <div className="navbar-inner">
+          <a className="logo" href="#" onClick={e => { e.preventDefault(); window.dispatchEvent(new CustomEvent('navigate', { detail: { page: 'home' } })); }}>
+            <div className="logo-mark">CH</div>
+            <span className="logo-text">CatalogHub</span>
+          </a>
+          <div className="nav-controls">
+            {isHome && (
+              searchOpen ? (
+                <div className="search-bar">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" style={{color:'var(--fg-muted)'}}>
+                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                  </svg>
+                  <input
+                    autoFocus
+                    type="text"
+                    placeholder="Search items..."
+                    value={searchQuery}
+                    onChange={e => onSearch(e.target.value)}
+                  />
+                  <button className="icon-btn" style={{width:24,height:24,border:'none',background:'none'}} onClick={() => { onSearch(''); setSearchOpen(false); }}>
+                    <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                  </button>
+                </div>
+              ) : (
+                <button className="icon-btn" onClick={() => setSearchOpen(true)} title="Search">
+                  <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                  </svg>
+                </button>
+              )
+            )}
+            <button className="icon-btn" onClick={onToggleTheme} title="Toggle theme" style={{color:'var(--accent)'}}>
+              {theme === 'dark' ? (
+                <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+              ) : (
+                <svg width="16" height="16" fill="none" stroke="var(--fg-muted)" strokeWidth="2" viewBox="0 0 24 24">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+  );
+}
+
+// ── ProductCard ───────────────────────────────────────────────────────────────
+function ProductCard({ product, index, onNavigate }) {
+  const first = product.itemprops[0];
+  return (
+    <div
+      className="card anim-fade-up"
+      style={{ animationDelay: `${index * 0.04}s` }}
+      onClick={() => onNavigate('detail', slugify(product.itemname))}
+    >
+      <div className="card-img">
+        <ImgWithFallback src={product.image} alt={product.itemname} />
+        <div className="card-badge"><span className="tag">{product.category}</span></div>
+        <div className="card-arrow">
+          <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+            <path d="M7 17 17 7M17 7H7M17 7v10"/>
+          </svg>
+        </div>
+      </div>
+      <div className="card-body">
+        <div className="card-name">{product.itemname}</div>
+        {first && (
+          <div className="card-prop">
+            <span className="card-prop-label">{first.label}</span>
+            <span className="card-prop-val">{first.value}</span>
+          </div>
+        )}
+        <div className="card-dots">
+          {product.itemprops.slice(0, 4).map((_, i) => (
+            <div key={i} className={`card-dot${i === 0 ? ' active' : ''}`} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Controls ──────────────────────────────────────────────────────────────────
+function Controls({ activeCategory, onCategoryChange, sortOrder, onSortChange }) {
+  const all = ['All', ...ALL_CATEGORIES];
+  return (
+    <div className="controls">
+      <div className="container">
+        <div className="controls-inner">
+          <div className="cat-pills">
+            {all.map(cat => (
+              <button
+                key={cat}
+                className={`pill-btn${activeCategory === cat ? ' active' : ''}`}
+                onClick={() => onCategoryChange(cat)}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+          <div className="sort-wrapper">
+            <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path d="M4 6h16M7 12h10M10 18h4"/>
+            </svg>
+            <select className="sort-select" value={sortOrder} onChange={e => onSortChange(e.target.value)}>
+              <option value="default">Default</option>
+              <option value="az">A → Z</option>
+              <option value="za">Z → A</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── HomePage ──────────────────────────────────────────────────────────────────
+function HomePage({ searchQuery, onNavigate }) {
+  const [activeCategory, setActiveCategory] = useState('All');
+  const [sortOrder, setSortOrder] = useState('default');
+
+  const filtered = useMemo(() => {
+    let items = [...PRODUCTS];
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      items = items.filter(p =>
+        p.itemname.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.itemprops.some(prop => prop.label.toLowerCase().includes(q) || prop.value.toLowerCase().includes(q))
+      );
+    }
+    if (activeCategory !== 'All') items = items.filter(p => p.category === activeCategory);
+    if (sortOrder === 'az') items.sort((a, b) => a.itemname.localeCompare(b.itemname));
+    else if (sortOrder === 'za') items.sort((a, b) => b.itemname.localeCompare(a.itemname));
+    return items;
+  }, [searchQuery, activeCategory, sortOrder]);
+
+  const grouped = useMemo(() => {
+    const g = {};
+    filtered.forEach(p => { if (!g[p.category]) g[p.category] = []; g[p.category].push(p); });
+    return g;
+  }, [filtered]);
+
+  const catsToShow = ALL_CATEGORIES
+    .filter(cat => activeCategory === 'All' ? true : cat === activeCategory)
+    .filter(cat => grouped[cat]?.length > 0);
+
+  return (
+    <>
+      {/* Hero */}
+      <section className="hero">
+        <div className="container">
+          <div className="hero-tags anim-fade-up stagger-1">
+            <span className="tag">Assignment</span>
+            <span className="tag">{PRODUCTS.length} Items</span>
+            <span className="tag">{ALL_CATEGORIES.length} Categories</span>
+          </div>
+          <h1 className="hero-title anim-fade-up stagger-2">
+            The <span className="hero-accent">Multi&#8209;Category</span><br/>Catalog.
+          </h1>
+          <p className="hero-desc anim-fade-up stagger-3">
+            Browse Cars, Bikes, Phones, and Computers — all rendered dynamically from a single JSON source. Filter, search, and explore.
+          </p>
+        </div>
+      </section>
+
+      {/* Controls */}
+      <Controls
+        activeCategory={activeCategory}
+        onCategoryChange={setActiveCategory}
+        sortOrder={sortOrder}
+        onSortChange={setSortOrder}
+      />
+
+      {/* Results */}
+      {filtered.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-title">No results.</div>
+          <div className="empty-desc">Try adjusting your search or filter.</div>
+        </div>
+      ) : (
+        <div className="anim-fade-in">
+          {catsToShow.map(cat => (
+            <section key={cat} className="section">
+              <div className="container">
+                <div className="section-header">
+                  <h2 className="section-title">{cat}</h2>
+                  <div className="section-line" />
+                  <span className="section-count">{grouped[cat].length} item{grouped[cat].length !== 1 ? 's' : ''}</span>
+                </div>
+                <div className="grid-4">
+                  {grouped[cat].map((product, i) => (
+                    <ProductCard key={product.itemname} product={product} index={i} onNavigate={onNavigate} />
+                  ))}
+                </div>
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+
+      {/* Footer */}
+      <footer className="footer">
+        <div className="container">
+          <div className="footer-inner">
+            <div className="footer-logo">
+              <div className="logo-mark" style={{width:28,height:28,fontSize:11}}>CH</div>
+              <span style={{fontFamily:'Instrument Serif,serif',fontSize:18,color:'var(--fg)'}}>CatalogHub</span>
+            </div>
+            <span className="footer-meta">{PRODUCTS.length} items · 4 categories · Frontend Assignment</span>
+          </div>
+        </div>
+      </footer>
+    </>
+  );
+}
+
+// ── DetailPage ────────────────────────────────────────────────────────────────
+function DetailPage({ slug, onNavigate }) {
+  const product = findBySlug(slug);
+
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }, [slug]);
+
+  if (!product) {
+    return (
+      <div style={{ minHeight:'100vh', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:16 }}>
+        <div style={{ fontFamily:'Instrument Serif,serif', fontSize:64, color:'var(--fg)' }}>404</div>
+        <div style={{ color:'var(--fg-muted)' }}>Item not found.</div>
+        <button className="pill-btn active" onClick={() => onNavigate('home')}>← Back to Catalog</button>
+      </div>
+    );
+  }
+
+  const related = PRODUCTS.filter(p => p.category === product.category && p.itemname !== product.itemname).slice(0, 3);
+
+  return (
+    <div className="detail-wrap">
+      <div className="container">
+        <button className="back-btn" onClick={() => onNavigate('home')}>
+          <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <path d="m15 18-6-6 6-6"/>
+          </svg>
+          Back
+        </button>
+
+        <div className="grid-detail anim-scale-in">
+          {/* Image */}
+          <div>
+            <div className="detail-img-wrap">
+              <ImgWithFallback src={product.image} alt={product.itemname} style={{ width:'100%', height:'100%', objectFit:'cover' }} />
+              <div className="detail-cat-badge">
+                <div className="detail-cat-dot" />
+                <span className="detail-cat-text">{product.category}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Info */}
+          <div style={{ paddingTop: 8 }}>
+            <h1 className="detail-title">{product.itemname}</h1>
+            <div className="specs-label">Specifications</div>
+            <div className="specs-grid">
+              {product.itemprops.map((prop, i) => (
+                <div key={prop.label} className="spec-card">
+                  <div className="spec-label">{prop.label}</div>
+                  <div className="spec-value">{prop.value}</div>
+                  {i === 0 && <div className="spec-accent-line" />}
+                </div>
+              ))}
+            </div>
+            <div className="stat-box">
+              <span className="stat-num">{product.itemprops.length}</span>
+              <span className="stat-label">listed specifications</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Related */}
+        {related.length > 0 && (
+          <section style={{ marginTop: 80 }}>
+            <div className="section-header">
+              <h2 className="section-title">More {product.category}</h2>
+              <div className="section-line" />
+            </div>
+            <div className="grid-3">
+              {related.map(rel => (
+                <div key={rel.itemname} className="related-card" onClick={() => onNavigate('detail', slugify(rel.itemname))}>
+                  <div className="related-img">
+                    <ImgWithFallback src={rel.image} alt={rel.itemname} style={{ width:'100%', height:'100%', objectFit:'cover' }} />
+                  </div>
+                  <div className="related-body">
+                    <div className="related-name">{rel.itemname}</div>
+                    {rel.itemprops[0] && (
+                      <div className="related-prop">{rel.itemprops[0].label}: {rel.itemprops[0].value}</div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── ScrollToTop ───────────────────────────────────────────────────────────────
+function ScrollToTopBtn() {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const fn = () => setVisible(window.scrollY > 400);
+    window.addEventListener('scroll', fn);
+    return () => window.removeEventListener('scroll', fn);
+  }, []);
+  if (!visible) return null;
+  return (
+    <button className="scroll-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} title="Back to top">
+      ↑
+    </button>
+  );
+}
+
+// ── App ───────────────────────────────────────────────────────────────────────
+function App() {
+  const [theme, setTheme] = useState(() => localStorage.getItem('catalog-theme') || 'dark');
+  const [page, setPage] = useState('home');
+  const [slug, setSlug] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    document.documentElement.className = theme === 'light' ? 'light' : '';
+    localStorage.setItem('catalog-theme', theme);
+  }, [theme]);
+
+  const navigate = useCallback((target, itemSlug = '') => {
+    setPage(target);
+    setSlug(itemSlug);
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  useEffect(() => {
+    const fn = (e) => navigate(e.detail.page, e.detail.slug || '');
+    window.addEventListener('navigate', fn);
+    return () => window.removeEventListener('navigate', fn);
+  }, [navigate]);
+
+  const isHome = page === 'home';
+
+  return (
+    <>
+      <Navbar
+        theme={theme}
+        onToggleTheme={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}
+        searchQuery={searchQuery}
+        onSearch={isHome ? setSearchQuery : () => {}}
+        isHome={isHome}
+      />
+      {isHome
+        ? <HomePage searchQuery={searchQuery} onNavigate={navigate} />
+        : <DetailPage slug={slug} onNavigate={navigate} />
+      }
+      <ScrollToTopBtn />
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
