@@ -2,6 +2,7 @@
   "name": "catalog-hub",
   "version": "1.0.0",
   "private": true,
+  "homepage": "https://your-username.github.io/repo-name",
   "dependencies": {
     "clsx": "^2.1.1",
     "framer-motion": "^11.18.2",
@@ -12,10 +13,13 @@
   },
   "scripts": {
     "start": "react-scripts start",
-    "build": "react-scripts build"
+    "build": "react-scripts build",
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d build"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.0",
+    "gh-pages": "^6.3.0",
     "postcss": "^8.4.0",
     "react-scripts": "5.0.1",
     "tailwindcss": "^3.4.0"
