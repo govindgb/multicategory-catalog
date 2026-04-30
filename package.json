@@ -2,7 +2,7 @@
   "name": "catalog-hub",
   "version": "1.0.0",
   "private": true,
-  "homepage":"https://github.com/govindgb/multicategory-catalog"
+  "homepage":"https://github.com/govindgb/multicategory-catalog",
   "dependencies": {
     "clsx": "^2.1.1",
     "framer-motion": "^11.18.2",
